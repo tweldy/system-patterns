@@ -1,0 +1,54 @@
+{
+  "id": "pattern-slug",
+  "version": "0.1",
+  "status": "draft | validated | deprecated",
+  "date_validated": "YYYY-MM-DD",
+  "environment_validated": {
+    "primary_stack": "e.g., PostgreSQL 16.x",
+    "components": [
+      "PostgreSQL 16.14",
+      "Airflow 2.9",
+      "S3-compatible object storage"
+    ]
+  },
+  "problem_shape": "One-sentence statement of the class of problem.",
+  "applies_when": [
+    "I am about to [verb] [thing] with [constraint].",
+    "I need to [outcome] when [precondition]."
+  ],
+  "does_not_apply_when": [
+    "Explicit anti-matches as intent phrases."
+  ],
+  "approach_summary": "Two-to-three sentence summary of the strategy.",
+  "required_decisions": [
+    {
+      "decision": "What the user must decide",
+      "informs": ["factor 1", "factor 2"],
+      "default": "Recommended starting point"
+    }
+  ],
+  "verification_steps": [
+    {
+      "step": "Run [specific command]",
+      "expect": "Specific expected output shape"
+    }
+  ],
+  "gotchas_ref": "gotchas.md",
+  "portability_ref": "portability.md",
+  "edge_cases_not_covered": [
+    "Adjacent cases this pattern does NOT handle."
+  ],
+  "related_patterns": [],
+  "references_ref": "references.md",
+  "authors": [
+    {
+      "name": "Human author",
+      "role": "hypothesis / correction / testing"
+    },
+    {
+      "name": "AI collaborator (model name)",
+      "role": "prose / structure / draft"
+    }
+  ],
+  "license": "CC0-1.0"
+}
