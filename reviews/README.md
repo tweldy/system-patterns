@@ -59,6 +59,19 @@ Each finding has exactly one status at any given time:
 
 Notably absent: "closed without action." A finding is either answered or stays visibly open.
 
+## Prose pattern for dispositions: resolved / unresolved
+
+Each per-finding entry in a `DISPOSITION.md` uses one of two shapes:
+
+- **RESOLVED BY:** the specific action we are taking (or have taken). Example: *"Function will be renamed to reflect actual behavior, require validated retention-release authorization, fail closed on unexpected errors, prefer catalog-based partition-bound inspection."*
+- **UNRESOLVED:** an explicit explanation of why we are not addressing the finding in the current version, with the reviewer's proposal preserved in [`FUTURE_VERSIONS.md`](../FUTURE_VERSIONS.md) (at repository root) for future consideration. Example: *"Pattern scope reduced to offline-migration-only; live-migration consideration preserved in FUTURE_VERSIONS.md with the reviewer's prescription retained verbatim. Revisit when original mechanism is recovered or a cleanroom variant is validated."*
+
+A finding may be partially resolved: part addressed now, part scoped out. The prose uses both shapes with scope.
+
+The invariant this enforces: **no reviewer proposal is silently dropped.** Either we act, or we explicitly decline with reasoning, or we preserve the proposal in `FUTURE_VERSIONS.md` for later consideration. A reader examining an unresolved finding can always find the reviewer's original words plus our explicit reasoning for not addressing it now.
+
+This is itself a response to Ginny's A04 (trust boundaries) and the broader methodological commitment to legibility: future readers — AI or human — see our choices, not just our outcomes.
+
 ## Data flow
 
 - `dispositions.json` is the source of truth. One file per review directory, with one entry per finding.

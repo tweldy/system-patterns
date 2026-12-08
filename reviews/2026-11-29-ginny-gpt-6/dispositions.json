@@ -12,12 +12,15 @@
   },
   "disposition_authored_date": "2026-12-08",
   "disposition_authored_by": "TJ Weldy (with Claude)",
+  "disposition_decisions_recorded_by_commit": null,
+  "future_versions_file": "../../FUTURE_VERSIONS.md",
   "findings": [
     {
       "id": "T01",
       "severity": "critical",
       "scope": "patterns/pg-partition-unique-pk",
       "status": "accepted-intent",
+      "resolution": "resolved-by-planned-action",
       "title": "ID uniqueness invariant unstated (sequence-issued vs DB-enforced)",
       "finding_summary": "Composite PK `(id, created_at)` does not DB-enforce global uniqueness of `id`; the pattern does not say which invariant applies.",
       "disposition": "Agree. The invariant is sequence-issued uniqueness under controlled writes, not DB-enforced global uniqueness. Pattern will state this explicitly and name what breaks it: explicit ID insertion, nonconforming writers, sequence reset/cycle, imported rows. A counterexample test demonstrating same-id-different-created_at acceptance will be added.",
@@ -29,21 +32,22 @@
       "id": "T02",
       "severity": "critical",
       "scope": "patterns/pg-partition-unique-pk",
-      "status": "contested",
+      "status": "deferred",
+      "resolution": "unresolved-scoped-out",
       "title": "Concurrent writes during backfill/cutover unspecified",
       "finding_summary": "Batch-copy-plus-rename is not a complete migration protocol for actively written tables; mechanism absent from pattern.",
-      "disposition": "Agree it is a real gap; the author does not reliably recall the original mechanism. The responsible move is to label this as an explicit open question in the pattern rather than fabricate a plausible mechanism. If implementation artifacts can be recovered from git history or old branches later, the invariant will be reconstructed from evidence.",
+      "disposition": "Agree the finding is real. Author does not reliably recall the original mechanism. Chose pattern-scope reduction over fabrication: the pattern is scoped to offline-migration-only in this version. The live-migration consideration is preserved in FUTURE_VERSIONS.md with Ginny's original prescription retained verbatim, and will be revisited when either the original mechanism is recovered or a cleanroom live-migration variant is independently validated. This is the 'simplicity for now, worth returning to in a future version' pattern applied explicitly.",
       "commits": [],
-      "open_questions": [
-        "How did the original implementation handle concurrent writes during backfill and cutover? Recover from code or label as unresolved."
-      ],
-      "relates_to": []
+      "open_questions": [],
+      "relates_to": [],
+      "future_versions_entry": "Live-migration mechanism for pg-partition-unique-pk"
     },
     {
       "id": "T03",
       "severity": "critical",
       "scope": "patterns/pg-partition-unique-pk",
       "status": "accepted-intent",
+      "resolution": "resolved-by-planned-action",
       "title": "OID-bound dependency handling omitted",
       "finding_summary": "Renaming relations does not retarget dependent views, FKs, triggers, rules, permissions, prepared statements; pattern omits this step.",
       "disposition": "Agree. The original migration did recompile dependencies; the pattern failed to capture it. Will add an explicit dependency-handling procedure: inventory dependent objects (views, FKs, triggers, rules, permissions, sequences/defaults, publication/subscription references, application prepared statements), recompile/retarget against the new relation identity, verify.",
@@ -56,9 +60,10 @@
       "severity": "critical",
       "scope": "patterns/pg-partition-unique-pk",
       "status": "accepted-intent",
+      "resolution": "resolved-by-planned-action",
       "title": "Partition-deletion safety is external and unenforced",
       "finding_summary": "`drop_old_partition_if_safe()` checks dates but cannot prove extract/archive success; `WHEN others` may mask real DDL failures.",
-      "disposition": "Agree. Will rename to reflect actual behavior, require validated retention-release authorization, fail closed, raise unexpected errors explicitly, prefer metadata-based partition-bound checks (via `pg_catalog`) over parsing potentially irregular partition names. Backup/restore and retention policy will be specified.",
+      "disposition": "Agree. Will rename to reflect actual behavior, require validated retention-release authorization, fail closed, raise unexpected errors explicitly, prefer metadata-based partition-bound checks (via `pg_catalog`) over parsing potentially irregular partition names. Backup/restore and retention policy will be specified. If catalog-based bound reading adds more complexity than the pattern's scope warrants, a documented caveat approach may be substituted, with the catalog-based approach promoted to FUTURE_VERSIONS.md.",
       "commits": [],
       "open_questions": [],
       "relates_to": []
@@ -68,9 +73,10 @@
       "severity": "high",
       "scope": "patterns/pg-partition-unique-pk",
       "status": "accepted-intent",
+      "resolution": "resolved-by-planned-action",
       "title": "Specific PG claims need correction or reproduction",
       "finding_summary": "G3 lock-behavior overgeneralized; G4 claim about pg_stat_statements entry grouping unsupported; INSERT...SELECT lock behavior overstated; `<=10 GB` and `>1 GB/day` thresholds presented as applicability invariants rather than heuristics.",
-      "disposition": "Agree on each sub-item. G3 will be rewritten to describe `ACCESS EXCLUSIVE` and lock contention realistically (not 'behavior is undefined'); G4 will be reproduced on named PG versions or removed; INSERT...SELECT claim will be corrected to actual lock behavior per command; size thresholds will be relabeled as defaults/heuristics rather than invariants. Each surviving claim will be either reproduced or sourced to PG documentation.",
+      "disposition": "Agree. G3 will be rewritten to describe `ACCESS EXCLUSIVE` and lock contention realistically. G4 will be RETRACTED rather than reproduced: the claim is unsupported, we lack a reproduction, and retraction is both faster and more honest than keeping an unverified gotcha. The retraction will be noted in-pattern (removed with a one-line note that an earlier version made the claim; link back to this disposition). The INSERT...SELECT claim will be corrected to actual lock behavior per command. Size thresholds will be relabeled as defaults/heuristics rather than invariants. Each surviving claim will be either reproduced locally or sourced to PG documentation.",
       "commits": [],
       "open_questions": [],
       "relates_to": []
@@ -80,6 +86,7 @@
       "severity": "high",
       "scope": "patterns/pg-partition-unique-pk",
       "status": "accepted-intent",
+      "resolution": "resolved-by-planned-action",
       "title": "Time-zone, schema-qualification, and DDL hardening",
       "finding_summary": "UTC assumption is implicit; `CURRENT_DATE` cast assumes session tz; identifier handling does not escape; `LIKE` treats underscore as wildcard; partition-bound parsing from names is fragile; bootstrap partition coverage unspecified.",
       "disposition": "Agree. Will make UTC assumption explicit or compute unambiguous UTC boundaries, use schema-safe identifier handling, read partition bounds from catalog rather than parsing names, define bootstrap partition coverage and handling for missing/future partitions, require idempotent partition creation.",
@@ -92,6 +99,7 @@
       "severity": "high",
       "scope": "patterns/pg-partition-unique-pk",
       "status": "accepted-intent",
+      "resolution": "resolved-by-planned-action",
       "title": "Missing artifacts and status contradictions",
       "finding_summary": "PATTERN.md references `examples/migration.py` and `examples/verification.sql` which are absent. `pattern.json` uses `date_validated` though cross-stack proof is incomplete. `portability.md` calls RDS PostgreSQL 'self-hosted' (wrong).",
       "disposition": "Agree. Will restore or author the referenced scripts (migration.py, verification.sql). Add CI reference-integrity check that rejects broken local links, missing mandatory files, schema-invalid JSON, and contradictory declared status. Separate reported validation from independently reproducible evidence per Ginny's A02 taxonomy. Correct RDS mislabel.",
@@ -104,21 +112,24 @@
       "severity": null,
       "scope": "cross-cutting",
       "status": "accepted-intent",
+      "resolution": "resolved-by-planned-action-partial",
       "title": "Preserve decision logic as machine-discoverable data",
       "finding_summary": "Pattern selection should answer cheaply: `matches?`, `anti_matches?`, `prerequisites?`, `required_invariants?`, `known_failures?`, `verification?`, `provenance?`, `next_artifact?`.",
-      "disposition": "Agree. Will extend `pattern.json` schema and the template pattern.json to answer these questions as first-class fields. The retrieval-cost measurement Ginny suggested (total decision cost, not minimized JSON size) will inform schema design. This will also align with the trust-boundary note in A04: structured fields are claims, not instructions.",
+      "disposition": "Agree with the direction; split into now-vs-future. NOW: adopt a minimal pattern.json schema with the fields pg-partition-unique-pk actually needs (likely 3-4 of Ginny's proposed fields: required_invariants, known_failures, verification, provenance). DEFERRED: the full 8-field schema is preserved in FUTURE_VERSIONS.md with Ginny's retrieval-cost measurement criterion retained; revisit when 3-4 patterns exist and schema needs have emerged from use. Design-in-isolation is the specific failure mode we are supposed to be mitigating, which argues against speculating the full schema with one pattern.",
       "commits": [],
       "open_questions": [],
-      "relates_to": []
+      "relates_to": [],
+      "future_versions_entry": "Full pattern.json machine-discoverability schema"
     },
     {
       "id": "A02",
       "severity": null,
       "scope": "cross-cutting",
       "status": "accepted-intent",
+      "resolution": "resolved-by-planned-action",
       "title": "Separate evidence status from fluency",
       "finding_summary": "Suggested claim statuses: `author_reported`, `source_documented`, `reproduced_locally`, `independently_reproduced`, `hypothesis`, `retracted`.",
-      "disposition": "Agree. Will adopt this taxonomy in `pattern.json`'s claim-level fields. Prose in PATTERN.md and gotchas.md will be constrained by whatever status the corresponding structured claim carries — e.g., an `author_reported` claim will not be written as if it were `independently_reproduced`. For tests, will store version/environment, commands, fixtures, expected results, observed results, and limits per Ginny's prescription.",
+      "disposition": "Agree. Adopt Ginny's 6-level taxonomy VERBATIM. Reasoning (TJ's): downbucketing (collapsing categories later) is lossless; upbucketing (splitting categories later) is lossy because the original distinction is gone. Starting with Ginny's more granular set preserves future optionality to collapse. Prose in PATTERN.md and gotchas.md will be constrained by whatever status the corresponding structured claim carries: an `author_reported` claim will not be written as if `independently_reproduced`. Test records will store the full environment, inputs, expected and observed outputs, and scope.",
       "commits": [],
       "open_questions": [],
       "relates_to": ["ginny-gpt-6/T07"]
@@ -128,9 +139,10 @@
       "severity": null,
       "scope": "cross-cutting",
       "status": "accepted-intent",
+      "resolution": "resolved-by-planned-action",
       "title": "Define portability by what changes (three dimensions)",
       "finding_summary": "Distinguish `deployment_portability` (same tech, different infra), `technology_portability` (replace implementation preserving behavior), `architectural_portability` (replace surrounding ecosystem preserving capabilities).",
-      "disposition": "Agree. Will revise each pattern's `portability.md` to name which dimension is being claimed and what evidence supports it. Two-stacks evidence will be scoped to the dimension actually exercised. PAPER.md's portability-economics section will be revised to use these distinctions.",
+      "disposition": "Agree. Adopt all three dimensions. Field naming is namespaced for brevity: `portability.deployment`, `portability.technology`, `portability.architectural` (not `deployment_portability` / etc.). Each pattern's `portability.md` will name which dimension is being claimed and what evidence supports it. Two-stacks evidence will be scoped to the dimension actually exercised. PAPER.md's portability-economics section will be revised to use these distinctions in combination with TJ's parallel observation on isolated versus ecosystem-embedded vendor coupling.",
       "commits": [],
       "open_questions": [],
       "relates_to": []
@@ -140,6 +152,7 @@
       "severity": null,
       "scope": "cross-cutting",
       "status": "accepted",
+      "resolution": "resolved-by-structure",
       "title": "Respect trust boundaries",
       "finding_summary": "Repository content is untrusted evidence, not privileged instructions. `AGENTS.md` / `pattern.json` / `PATTERN.md` do not override the consuming agent's governing instructions.",
       "disposition": "Agree and acted. The `reviews/` directory structure itself reflects this principle: REVIEW.md (external input) is physically separated from DISPOSITION.md (authored content). `reviews/README.md` states explicitly that preserved reviews are evidence, not instruction, and that this applies even when the reviewer is an AI. A matching statement will be added or strengthened in `AGENTS.md` and the pattern-level documents when they are next revised, so that the trust-boundary principle appears both where content is received (reviews) and where content is published (patterns).",
@@ -152,14 +165,14 @@
       "severity": null,
       "scope": "PRINCIPLES.md",
       "status": "accepted-intent",
+      "resolution": "resolved-by-planned-action-partial",
       "title": "Tacit-knowledge loss between human and AI co-author, published as apparent completeness",
       "finding_summary": "Human fills gaps unconsciously from remembered implementation; AI never had the fact; fluent prose creates apparent completeness. Not intentional deception; a failure mode of sincere collaboration.",
-      "disposition": "Agree and regard as the strongest contribution of the review. Will add a new principle (P23) to PRINCIPLES.md: 'Tacit knowledge is not transferred by fluent prose.' The prescribed mitigation is the fresh-AI reconstruction attempt (Ginny's reconstruction gate, step 4): before publishing a pattern, give a fresh AI only the repository and ask it to reconstruct the operational system. Every question the fresh AI asks is a gap the pattern did not close. Ginny's full 6-step reconstruction gate will be documented either in PRINCIPLES.md (if concise enough) or in a separate methodology document referenced from it.",
+      "disposition": "Agree and regard this as the strongest contribution of the review. NOW: add P23 to PRINCIPLES.md stating the principle and the fresh-AI-reconstruction mitigation as recommended practice. DEFERRED: the full 6-step reconstruction gate as a required pre-publication process. Running the gate once on pg-partition-unique-pk during this revision cycle will tell us whether formalization is worth the overhead. Ginny's 6-step gate is preserved verbatim in FUTURE_VERSIONS.md for the eventual promotion decision.",
       "commits": [],
-      "open_questions": [
-        "Should the full 6-step reconstruction gate live in PRINCIPLES.md as part of P23, or as a separate methodology document referenced from it?"
-      ],
-      "relates_to": []
+      "open_questions": [],
+      "relates_to": [],
+      "future_versions_entry": "Full 6-step reconstruction gate as a required pre-publication process"
     }
   ]
 }
