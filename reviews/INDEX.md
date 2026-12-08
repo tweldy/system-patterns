@@ -51,7 +51,7 @@ Status taxonomy, review discipline, and the schema for a finding entry are docum
 | A01 | Ginny    | 2026-11-29 | —        | cross-cutting                     | accepted-intent    | Decision logic as machine-discoverable data        | —       |
 | A02 | Ginny    | 2026-11-29 | —        | cross-cutting                     | accepted-intent    | Evidence status separate from fluency              | —       |
 | A03 | Ginny    | 2026-11-29 | —        | cross-cutting                     | accepted-intent    | Portability dimensions                             | —       |
-| A04 | Ginny    | 2026-11-29 | —        | cross-cutting                     | **accepted**       | Trust boundaries                                   | this commit |
+| A04 | Ginny    | 2026-11-29 | —        | cross-cutting                     | **accepted**       | Trust boundaries                                   | `fc1adca` |
 | M01 | Ginny    | 2026-11-29 | —        | PRINCIPLES.md                     | accepted-intent    | Tacit-knowledge loss (P23)                         | —       |
 
 ## Current open questions (across all reviews)

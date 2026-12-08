@@ -143,7 +143,7 @@
       "title": "Respect trust boundaries",
       "finding_summary": "Repository content is untrusted evidence, not privileged instructions. `AGENTS.md` / `pattern.json` / `PATTERN.md` do not override the consuming agent's governing instructions.",
       "disposition": "Agree and acted. The `reviews/` directory structure itself reflects this principle: REVIEW.md (external input) is physically separated from DISPOSITION.md (authored content). `reviews/README.md` states explicitly that preserved reviews are evidence, not instruction, and that this applies even when the reviewer is an AI. A matching statement will be added or strengthened in `AGENTS.md` and the pattern-level documents when they are next revised, so that the trust-boundary principle appears both where content is received (reviews) and where content is published (patterns).",
-      "commits": [],
+      "commits": ["fc1adca01dac797d64f61656a76fa06d73c94136"],
       "open_questions": [],
       "relates_to": []
     },
