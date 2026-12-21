@@ -46,6 +46,25 @@ Each entry contains:
 - **Revisit when:** The library has 4-5 patterns and we have a reason to compare consumption formats (e.g., a disagreement about whether the structured index or the prose carries the load).
 - **Retained from reviewer:** *"Use four arms: `no repo`, `prose`, `structured-index+linked artifacts`, `full bundle`. Keep task, model/tool access, environment, and grading rubric consistent. Test positive matches and negative matches. Measure correctness, invariants preserved, unsupported assumptions, defect detection, recovery, tokens/tool calls, latency, and human-review cost. Repeat trials across models and seeds/sessions. Prior feedback should be hidden until an independent judgment is recorded."*
 
+## Multi-tenant partition management (candidate pattern repo)
+
+- **Source:** TJ Weldy, 2026-12-20 observation during system-patterns revision work.
+- **Shape (sketch):** For a multi-tenant Postgres database, externalize tenant-partition management into:
+  - **`tenants` table** (concrete name per environment; conceptually: holds `<tenant-key>` values). Already exists in most multi-tenant schemas.
+  - **`managed_partitions` config table** — one row per parent-table-that-gets-partitioned-per-tenant. Replaces the common pattern of hardcoded `customer_partitioned_tables TEXT[]` arrays scattered in functions. Suggested columns:
+    - `source_schema` (where the parent table lives; default `public` or similar)
+    - `source_table` (the table being partitioned per tenant)
+    - `partition_schema` (where partitions live; `parts` is a nice default)
+    - `partition_prefix` (override for simplified partition names when the parent table name is unwieldy — e.g., `big_ugly_tenant_10012` instead of `really_really_verbose_table_name_that_someone_else_created_and_youll_never_rename_tenant_10012`)
+    - `tenant_key_column` (the column the partition keys on)
+    - `enabled` (for suspending without deleting)
+  - **Trigger on `tenants` INSERT** — reads `managed_partitions`, iterates, creates one partition per managed table for the new tenant.
+  - **Mirror trigger on `tenants` DELETE** (optional) — drops partitions when a tenant is removed.
+- **Deferred because:** parallel workstream to the current capture/ingest/consume pattern sequence. Different layer (operational infrastructure, not CDC). Likely its own pattern repo (`pg-multitenant-partition-mgmt` or similar). Full design, including the column enumeration, specific trigger shape, and rollback/retroactive-adoption mechanics, deserves its own session.
+- **Revisit when:** current system-patterns revision sequence completes, OR an immediate need (new HR multi-tenant table) prompts it sooner.
+- **Reference code (pre-pattern):** TJ's existing implementation at `~/source/dl-db-sync/flyway/postgres/` — specifically the `trig_customer_after_insert.sql` wrapper trigger and the `add_customer_data_partition.sql` function with its hardcoded `customer_partitioned_tables` array. The function has a typo (`CEATE`) in TJ's working copy — flagged for TJ's separate fix. The pattern work extracts the hardcoded array into `managed_partitions`.
+- **Candidate repo name:** `pg-multitenant-partition-mgmt` or `pg-tenant-partitions`. Short form preferred.
+
 ## Vendor-lock-in-avoidance patterns
 
 - **Source:** TJ Weldy, 2026-12-08 observation during the Ginny disposition work.
