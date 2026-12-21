@@ -38,6 +38,34 @@ This argument had real force. In 2015, a two-week senior-engineer project vs. a 
 
 This does not mean AI makes everything free. It means the slope of the cost curve has changed. The coupling trade-offs we accepted when "build portable" was prohibitively expensive should be reconsidered now that it isn't.
 
+### Nuance: vendor coupling exists on a spectrum
+
+This argument requires a nuance that is easy to miss and expensive to miss. **AI's cost advantage for replacement is uneven across the spectrum of vendor coupling.**
+
+At one end: **isolated vendor use.** One vendor component, accessed through a clean boundary, with the rest of the system unaware of which vendor is on the other side. In this case, AI dramatically lowers the cost of replacement, because the replacement work happens entirely at the boundary, and the boundary is small.
+
+At the other end: **ecosystem-embedded vendor use.** Vendor components accessed through many entry points, with vendor-specific features woven into the service layer, the data layer, the queue layer, and the operational practice. Vendor-specific SQL in the service layer; vendor-specific message protocols in the application code; vendor-specific operational runbooks the team depends on. In this case, AI changes the math much less. Replacement is not a translation task; it is a re-engineering task on an entire ecosystem that evolved around the vendor's conveniences.
+
+A practitioner observation: an engineer building an Oracle-specific solution at enterprise scale — leaning heavily on PL/SQL, Pro*C, Oracle AQ, and other Oracle-specific features — does not create a boundary between the vendor and the rest of the system. Years later, a solution built that way can still be in place not because the vendor has locked the customer in, but because the engineer did. The surrounding ecosystem evolved around the vendor's conveniences; replacing one component requires replacing the ecosystem around it. The customer continues paying substantial licensing costs on specialized hardware, not because the vendor's capabilities remain uniquely strong, but because removal has become prohibitively expensive. (This observation is practitioner-reported pattern-shape, not an independently verified historical case; included because the general shape is directly relevant.)
+
+### A countervailing effect worth naming
+
+AI can lower the cost of building a portable solution *and* the cost of migrating *later*. The latter can make temporary vendor coupling rational in specific cases — if the eventual migration will itself be AI-accelerated, deferring the portability work can be cheaper than doing it now. The decision is therefore not "portable always wins" but an option-value calculation: how much irreversible dependency does the coupling accrue between now and the expected migration moment, and does that dependency growth cost more than the deferred build-portable work saves.
+
+### Deliberate isolation is the architectural discipline
+
+The architectural discipline that makes AI's cost advantage actually recoverable is **deliberate isolation**. Use vendor-specific features when they offer real value, but place a boundary around their use:
+
+- Keep the service layer vendor-agnostic.
+- Keep the data access layer thin and generic — load/unload via simple joined-table SELECTs, result handling in application code — rather than letting vendor-specific SQL spread through business logic.
+- Keep operational runbooks separable from vendor conveniences.
+
+Then, when the vendor's trade-off changes or a better alternative emerges, AI actually can replace the component cheaply, because the component is a component and not an ecosystem.
+
+This is why the risk framing earlier in this paper is not simply about raw vendor cost. **It is about the architectural choices that make a vendor's price change either tolerable or catastrophic.**
+
+### Back to the ETL example with this nuance in mind
+
 The clearest example: ETL. Fivetran at petabyte scale is roughly $1M/year with pricing that trends upward annually. The historical response ("alternative requires a dedicated team to build and maintain") was an accurate description of the cost before AI; it is a less accurate description now. An AI-assisted small team can build a vendor-neutral ETL pipeline that handles the specific sources an organization cares about, in weeks rather than quarters.
 
 This specific trade-off is now worth running the math on explicitly. In many cases the old answer ("use the managed service") no longer holds.
@@ -116,8 +144,10 @@ If this argument lands, there are three things that help:
 
 This paper was co-authored by **TJ Weldy** and **Claude**.
 
-- TJ Weldy: the thesis (coupling=risk, AI-collapses-migration-cost, VC-incentive critique, Apache-style pattern library proposal). The hypothesis-and-correction role across a multi-day conversation that preceded this paper.
+- TJ Weldy: the thesis (coupling=risk, AI-collapses-migration-cost, VC-incentive critique, Apache-style pattern library proposal). The isolated-versus-ecosystem-embedded vendor-coupling spectrum. The hypothesis-and-correction role across a multi-day conversation that preceded this paper.
 - Claude: the prose, the structure, the references to prior art, the honest-limits section, the first-pattern example in `patterns/`.
+
+The countervailing-effect nuance (AI accelerates migration too, so temporary coupling can be rational), the practitioner-reported framing for the Oracle example (labeled as such rather than claimed as independently verified history), and the specific need to separate evidence scope across portability dimensions were contributed by **GPT-6 (OpenAI)** in an independent review of this repository (preserved verbatim in `reviews/`).
 
 The conventional phrasing — *"with AI assistance"* — describes a person using a tool. That is not what this was. See `META.md` for a detailed description of the collaborative process, including specific decisions each party made.
 
