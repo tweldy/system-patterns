@@ -48,22 +48,42 @@ Each entry contains:
 
 ## Multi-tenant partition management (candidate pattern repo)
 
-- **Source:** TJ Weldy, 2026-12-20 observation during system-patterns revision work.
-- **Shape (sketch):** For a multi-tenant Postgres database, externalize tenant-partition management into:
+- **Source:** TJ Weldy, 2026-12-20 observation during system-patterns revision work; design-question answers from 2026-12-21.
+- **Scope (v0.1):** LIST partitioning on a tenant-key column only. Sub-partitioning (nested RANGE × LIST or similar) is out of scope for the first version — captured explicitly in the roadmap below.
+- **Scope-limit rationale (TJ 2026-12-21, applying P23):** "I haven't dealt with sub-partitions in PostgreSQL like I have Oracle and not very recently so the level of guidance and 'this can work' assurance I can provide falls below the honesty level that's required for this to be a purposeful solution." Correctly identifies that fluent prose about sub-partition handling would exceed the author's actual confidence. Pattern remains honest by scoping it out explicitly.
+- **Shape (v0.1):** For a multi-tenant Postgres database, externalize tenant-partition management into:
   - **`tenants` table** (concrete name per environment; conceptually: holds `<tenant-key>` values). Already exists in most multi-tenant schemas.
-  - **`managed_partitions` config table** — one row per parent-table-that-gets-partitioned-per-tenant. Replaces the common pattern of hardcoded `customer_partitioned_tables TEXT[]` arrays scattered in functions. Suggested columns:
-    - `source_schema` (where the parent table lives; default `public` or similar)
+  - **`managed_partitions` config table** — one row per parent-table-that-gets-partitioned-per-tenant. Replaces the common pattern of hardcoded `customer_partitioned_tables TEXT[]` arrays scattered in functions. Columns (refined 2026-12-21):
+    - `source_schema` (where the parent table lives)
     - `source_table` (the table being partitioned per tenant)
-    - `partition_schema` (where partitions live; `parts` is a nice default)
-    - `partition_prefix` (override for simplified partition names when the parent table name is unwieldy — e.g., `big_ugly_tenant_10012` instead of `really_really_verbose_table_name_that_someone_else_created_and_youll_never_rename_tenant_10012`)
-    - `tenant_key_column` (the column the partition keys on)
+    - `partition_schema` (where partitions live; `parts` is a suggested default)
+    - `partition_prefix` (nullable override for simplified partition names when the parent table name is unwieldy)
+    - `tenant_key_column` (the column in the parent that partition-keys per tenant)
+    - `partition_strategy` (v0.1 constrained to `LIST`; enum for future `RANGE` / `HASH` with sub-partition support)
+    - `delete_action` enum **`drop` | `archive` | `nothing`** (TJ 2026-12-21):
+      - `drop` — partition dropped, data gone. For non-sensitive data where retention is explicitly waived.
+      - `archive` — partition detached to `<source_schema>_archive.<source_table>_<tenant_key>` (per-schema archive, because two documents tables in two different schemas can't share one archive).
+      - `nothing` — tenant row deleted; partition left in place. Operator will clean up manually.
     - `enabled` (for suspending without deleting)
-  - **Trigger on `tenants` INSERT** — reads `managed_partitions`, iterates, creates one partition per managed table for the new tenant.
-  - **Mirror trigger on `tenants` DELETE** (optional) — drops partitions when a tenant is removed.
-- **Deferred because:** parallel workstream to the current capture/ingest/consume pattern sequence. Different layer (operational infrastructure, not CDC). Likely its own pattern repo (`pg-multitenant-partition-mgmt` or similar). Full design, including the column enumeration, specific trigger shape, and rollback/retroactive-adoption mechanics, deserves its own session.
+  - **Trigger on `tenants` INSERT** — reads `managed_partitions WHERE enabled`, iterates, creates one partition per managed table for the new tenant. **Idempotency (TJ 2026-12-21):** `CREATE IF NOT EXISTS`; if partition exists, log a loggable non-fatal warning. Fail-closed on other errors.
+  - **Trigger on `tenants` DELETE** — reads `managed_partitions`, iterates, applies each row's `delete_action` for that tenant's partition.
+  - **Monitoring view** (TJ 2026-12-21, "a real win"): joins `tenants`, `managed_partitions`, and `pg_inherits` so operators can see "which tenant has which partitions on which tables" in one query.
+- **Operational discipline (TJ 2026-12-21):** `managed_partitions` and `tenants` are heavily protected tables. Any UI that writes them should be a **two-stage gated workflow**:
+  1. The user proposes an action (e.g., "add tenant X").
+  2. The system renders a reflection of all actions that WILL be taken (inserts, deletes, archival paths, partition names).
+  3. An approval step confirms execution. Ideally the approver is a different person from the proposer.
+  Rationale: "this would be a 'nuke my database if you screw it up' level interaction in the wrong scenario, and even a minor mistake here is some non-significant cleanup."
+- **DDL permissions:** the trigger function runs `SECURITY DEFINER` as a DBA-owned role. Application users don't have DDL rights directly; the function runs with elevated rights while the tenant-insert itself runs in the user's transaction.
+- **Composes with:** `pg-partition-unique-pk` (the current partitioning-retrofit pattern). This pattern assumes the parent table is ALREADY partitioned. If a table needs to BE partitioned first, apply the retrofit pattern, then register the result in `managed_partitions`.
+- **Roadmap / v1+ considerations:**
+  - Sub-partition support (RANGE × LIST, HASH × DATE, etc.) — complex; needs author to have reproducible confidence
+  - Partition-name template strings (e.g. `"{prefix}_{tenant_id}"`) for custom formats beyond prefix+underscore+key
+  - Archive retention policy (drop archived partitions after N months)
+  - Bulk tenant onboarding semantics (per-row trigger slow for large N; evaluate statement-level trigger pattern)
+  - Soft-delete handling (tenants marked inactive rather than deleted — likely no partition action but worth naming explicitly)
+- **Deferred because:** parallel workstream to the current capture/ingest/consume pattern sequence. Different layer (operational infrastructure, not CDC). Likely its own pattern repo (`pg-multitenant-partition-mgmt` or `pg-tenant-partitions`).
 - **Revisit when:** current system-patterns revision sequence completes, OR an immediate need (new HR multi-tenant table) prompts it sooner.
-- **Reference code (pre-pattern):** TJ's existing implementation at `~/source/dl-db-sync/flyway/postgres/` — specifically the `trig_customer_after_insert.sql` wrapper trigger and the `add_customer_data_partition.sql` function with its hardcoded `customer_partitioned_tables` array. The function has a typo (`CEATE`) in TJ's working copy — flagged for TJ's separate fix. The pattern work extracts the hardcoded array into `managed_partitions`.
-- **Candidate repo name:** `pg-multitenant-partition-mgmt` or `pg-tenant-partitions`. Short form preferred.
+- **Reference code (pre-pattern):** TJ's existing implementation at `~/source/dl-db-sync/flyway/postgres/` — specifically the `trig_customer_after_insert.sql` wrapper trigger and the `add_customer_data_partition.sql` function with its hardcoded `customer_partitioned_tables` array. The function has a typo (`CEATE`) in TJ's working copy — flagged separately. The pattern work extracts the hardcoded array into `managed_partitions`.
 
 ## Vendor-lock-in-avoidance patterns
 
