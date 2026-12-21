@@ -34,7 +34,7 @@ See the status taxonomy in [`reviews/README.md`](../README.md).
 | T06 | high     | accepted-intent     | resolved (planned action)       | TZ / schema / DDL hardening |
 | T07 | high     | accepted-intent     | resolved (planned action)       | Missing artifacts + status contradictions |
 | A01 | —        | accepted-intent     | resolved partially + future-versions | Decision logic as machine-discoverable data |
-| A02 | —        | accepted-intent     | resolved (planned action, verbatim) | Evidence status separate from fluency |
+| A02 | —        | **accepted-partial** | **resolved (P24 landed; schema integration at pg-split)** | Evidence status separate from fluency |
 | A03 | —        | accepted-intent     | resolved (planned action, three dimensions) | Portability dimensions |
 | A04 | —        | **accepted**        | **resolved by structure**       | Trust boundaries |
 | M01 | —        | **accepted-partial** | **resolved (P23 landed) + future-versions** | Tacit-knowledge loss (P23) |

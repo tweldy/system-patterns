@@ -50,7 +50,7 @@ Status taxonomy, review discipline, and the schema for a finding entry are docum
 | T06 | Ginny    | 2026-11-29 | high     | patterns/pg-partition-unique-pk   | accepted-intent    | resolved (planned)                    | TZ / schema / DDL hardening                        | —       |
 | T07 | Ginny    | 2026-11-29 | high     | patterns/pg-partition-unique-pk   | accepted-intent    | resolved (planned)                    | Missing artifacts + status contradictions          | —       |
 | A01 | Ginny    | 2026-11-29 | —        | cross-cutting                     | accepted-intent    | resolved partial + future-versions    | Decision logic as machine-discoverable data        | —       |
-| A02 | Ginny    | 2026-11-29 | —        | cross-cutting                     | accepted-intent    | resolved (planned, verbatim)          | Evidence status separate from fluency              | —       |
+| A02 | Ginny    | 2026-11-29 | —        | cross-cutting                     | accepted-partial   | resolved (P24 principle; schema in pg-split)  | Evidence status separate from fluency       | `eec80ca` |
 | A03 | Ginny    | 2026-11-29 | —        | cross-cutting                     | accepted-intent    | resolved (planned, three dimensions)  | Portability dimensions                             | —       |
 | A04 | Ginny    | 2026-11-29 | —        | cross-cutting                     | **accepted**       | **resolved by structure**             | Trust boundaries                                   | `fc1adca` |
 | M01 | Ginny    | 2026-11-29 | —        | PRINCIPLES.md                     | accepted-partial   | resolved partial + future-versions    | Tacit-knowledge loss (P23)                         | `0a27b13` |
