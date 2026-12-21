@@ -37,7 +37,7 @@ See the status taxonomy in [`reviews/README.md`](../README.md).
 | A02 | —        | accepted-intent     | resolved (planned action, verbatim) | Evidence status separate from fluency |
 | A03 | —        | accepted-intent     | resolved (planned action, three dimensions) | Portability dimensions |
 | A04 | —        | **accepted**        | **resolved by structure**       | Trust boundaries |
-| M01 | —        | accepted-intent     | resolved (P23 only) + future-versions | Tacit-knowledge loss (P23) |
+| M01 | —        | **accepted-partial** | **resolved (P23 landed) + future-versions** | Tacit-knowledge loss (P23) |
 
 ## Per-finding dispositions
 
