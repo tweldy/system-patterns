@@ -81,7 +81,8 @@ Each entry contains:
   - Archive retention policy (drop archived partitions after N months)
   - Bulk tenant onboarding semantics (per-row trigger slow for large N; evaluate statement-level trigger pattern)
   - Soft-delete handling (tenants marked inactive rather than deleted — likely no partition action but worth naming explicitly)
-- **Deferred because:** parallel workstream to the current capture/ingest/consume pattern sequence. Different layer (operational infrastructure, not CDC). Likely its own pattern repo (`pg-multitenant-partition-mgmt` or `pg-tenant-partitions`).
+- **Deferred because:** parallel workstream to the current capture/ingest/consume pattern sequence. Different layer (operational infrastructure, not CDC). Its own pattern repo.
+- **Repo name:** `tenant-partitions` (chosen 2026-12-21; shorter than `tenant-partition-mgmt`, drops the clutter of the "-mgmt" suffix, management is implied).
 - **Revisit when:** current system-patterns revision sequence completes, OR an immediate need (new HR multi-tenant table) prompts it sooner.
 - **Reference code (pre-pattern):** TJ's existing implementation at `~/source/dl-db-sync/flyway/postgres/` — specifically the `trig_customer_after_insert.sql` wrapper trigger and the `add_customer_data_partition.sql` function with its hardcoded `customer_partitioned_tables` array. The function has a typo (`CEATE`) in TJ's working copy — flagged separately. The pattern work extracts the hardcoded array into `managed_partitions`.
 
