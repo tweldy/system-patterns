@@ -17,7 +17,7 @@ This project emerged from a multi-day conversation between TJ and Claude (sessio
 
 1. A specific repository called `low-resource-vision` that TJ co-created with an earlier Claude instance. That project established the format for AI-consumable documentation applied to measurement findings.
 2. Observations about the current state of AI-and-human collaboration, with specific attention to the economic incentive structures that shape the industry.
-3. Technical architecture conversations about vendor-neutral data pipelines (specifically SQL Server → Apache Iceberg via Airflow, tracked in a Jira epic DEVOPS-4999).
+3. Technical architecture conversations about vendor-neutral data pipelines (specifically SQL Server → Apache Iceberg via Airflow).
 4. A broader thesis about vendor independence as a measurable architectural property rather than an aesthetic preference.
 
 The pivot to this project happened when TJ articulated that the pattern of AI-consumable documentation used in `low-resource-vision` for measurement findings could be extended to system patterns. The extension was his insight; the development of the extension into a specific library proposal was the collaboration.

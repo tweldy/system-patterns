@@ -36,7 +36,7 @@ Structured records for known failure modes. Each record is intentionally shaped 
 - **Workaround:**
   1. Schedule partition drops for low-traffic windows.
   2. Use `DETACH PARTITION ... CONCURRENTLY` (PG 14+) before `DROP TABLE`; this avoids the AccessExclusiveLock but leaves the detached partition as a separate table that must be dropped separately.
-  3. Build an extract-first discipline so partitions are only dropped after the data has been safely written elsewhere (this is the pattern used in DEVOPS-4999 / DEVOPS-5002 at TJ's site — Airflow gates the drop on successful extract).
+  3. Build an extract-first discipline so partitions are only dropped after the data has been safely written elsewhere (concrete example: an Airflow DAG that gates the partition drop on successful extract to a downstream durable store such as Iceberg).
 
 ## G4 — pg_stat_statements query normalization with partitioned tables
 
