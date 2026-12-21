@@ -112,6 +112,27 @@ This is not proof of intentional deception. It is a failure mode of sincere huma
 
 *Attribution: the observation framework was supplied by a 2026-11-29 independent review of this repository (preserved verbatim in `reviews/`); explicit labeling as a transferable failure mode added during the disposition. The review also prescribed a 6-step reconstruction gate (recover artifacts; make invariants explicit; add runnable fixtures; fresh-AI reconstruction attempt; reconcile; only then multi-model validation). That gate is recommended-not-required in this version pending a working demonstration — see `FUTURE_VERSIONS.md`.*
 
+### P24 — Evidence status is tracked per claim
+
+A pattern makes many claims — about correctness, about behavior, about performance, about portability. Each claim has a different level of evidence behind it. "This runs" is different from "this is faster" is different from "this is portable across RDS and self-hosted." Conflating evidence levels misleads consumers who need to know what to re-verify in their environment.
+
+Evidence-status taxonomy (six levels):
+
+- `author_reported` — the author claims this from recollection, judgment, or domain experience. No independent verification.
+- `source_documented` — the claim is traceable to a documented source (vendor docs, paper, specification). The source is cited.
+- `reproduced_locally` — the author ran the test in their environment. The environment and result are recorded.
+- `independently_reproduced` — someone other than the author ran the test in a different environment. Both environments and results are recorded.
+- `hypothesis` — explicitly unverified; expected but not tested. Named as such so consumers know it is a guess.
+- `retracted` — the claim was previously made and is no longer made. Preserved for historical traceability.
+
+**Rule:** every claim in `pattern.json` carries an `evidence_status` field with one of the six values. Prose in `PATTERN.md` and `gotchas.md` is constrained by the status — an `author_reported` claim is not written as if it were `independently_reproduced`.
+
+**Rule (downbucket, not upbucket):** collapse categories later if the finer granularity does not pay off (downbucket is lossless). Do not start with a coarser taxonomy and split categories later (upbucket is lossy — the original distinction is gone). Start at this granularity.
+
+**Failure mode:** prose that reads as measured performance but is backed by `author_reported` evidence. A consumer applies the pattern expecting validation that was never done.
+
+*Attribution: taxonomy proposed by the 2026-11-29 independent review (preserved verbatim in `reviews/`); adopted here as a principle.*
+
 ## Open questions
 
 - Should the structured `pattern.json` be a specific JSON schema, or should it be a format negotiated per-pattern? Current working answer: a specific schema with escape hatches, specified separately in `schema/`.
