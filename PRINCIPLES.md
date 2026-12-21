@@ -133,6 +133,24 @@ Evidence-status taxonomy (six levels):
 
 *Attribution: taxonomy proposed by the 2026-11-29 independent review (preserved verbatim in `reviews/`); adopted here as a principle.*
 
+### P25 — Portability is a dimension, not a scalar
+
+A pattern is portable along specific axes. Claiming "this pattern is portable" without specifying along what axis is meaningless at best, misleading at worst. Three distinct dimensions, each with its own test shape:
+
+- **`portability.deployment`** — same technology on alternative infrastructure (e.g., PostgreSQL on AWS RDS vs. PostgreSQL self-hosted on bare metal). The code is unchanged; the environment is different.
+- **`portability.technology`** — replace the implementation technology while preserving externally visible behavior (e.g., same CDC event shape and semantics across PostgreSQL triggers and SQL Server triggers). The code is different; the behavior is preserved.
+- **`portability.architectural`** — replace the surrounding ecosystem of interacting services while preserving required system capabilities (e.g., Kafka + Flink + Elasticsearch replaced by Pulsar + Beam + OpenSearch while preserving the system's observable boundary behavior).
+
+**Rule:** `pattern.json` declares which dimension(s) the pattern claims under a `portability` object keyed by explicit dimension name. `portability.md` documents the test evidence per claimed dimension.
+
+**Rule (evidence scope):** evidence for one dimension does NOT imply evidence for another. A pattern tested on RDS and self-hosted of the same engine has `portability.deployment` evidence but has not demonstrated `portability.technology` unless also tested on a different engine with the same behavior preserved.
+
+**Rule (naming):** namespace-style keys (`portability.deployment`, not `deployment_portability`). The prefix `portability.` is namespace, not suffix repetition. Keeps `pattern.json` readable when multiple dimensions are declared together.
+
+**Failure mode:** "portable" patterns tested only on one engine in one deployment, documented as broadly portable. Consumers adopt expecting cross-engine behavior and discover at integration time that the "portability" was just RDS-vs-self-hosted of the same engine.
+
+*Attribution: taxonomy proposed by the 2026-11-29 independent review (preserved verbatim in `reviews/`); adopted here as a principle. Namespace-style key naming chosen for brevity in `pattern.json`.*
+
 ## Open questions
 
 - Should the structured `pattern.json` be a specific JSON schema, or should it be a format negotiated per-pattern? Current working answer: a specific schema with escape hatches, specified separately in `schema/`.
