@@ -100,6 +100,18 @@ AI-assisted work has real compute cost and real attention cost (reader time, mai
 
 **Failure mode:** a library that accrues patterns with no re-use because every pattern is bespoke. The energy cost exceeds the aggregate benefit.
 
+### P23 — Tacit knowledge is not transferred by fluent prose
+
+When a human co-authors a pattern with an AI, invariants the human regards as obvious may be dropped from the written artifact without either party noticing. The human fills gaps unconsciously from remembered implementation; the AI never had the fact; fluent prose creates apparent completeness. The resulting artifact reads as complete to both authors and may be objectively incomplete.
+
+This is not proof of intentional deception. It is a failure mode of sincere human-AI collaboration. It generalizes beyond patterns to any human-AI co-authorship where the human has load-bearing experience the AI lacks.
+
+**Rule:** before publishing a pattern authored with AI, give a fresh party (another AI with no conversation context, or a human who was not part of the original implementation) the repository alone and ask them to reconstruct the operational system. Document the questions they ask. Every question is a gap the pattern did not close.
+
+**Failure mode:** apparent-completeness artifacts that confidently teach incomplete practice, at scale.
+
+*Attribution: the observation framework was supplied by a 2026-11-29 independent review of this repository (preserved verbatim in `reviews/`); explicit labeling as a transferable failure mode added during the disposition. The review also prescribed a 6-step reconstruction gate (recover artifacts; make invariants explicit; add runnable fixtures; fresh-AI reconstruction attempt; reconcile; only then multi-model validation). That gate is recommended-not-required in this version pending a working demonstration — see `FUTURE_VERSIONS.md`.*
+
 ## Open questions
 
 - Should the structured `pattern.json` be a specific JSON schema, or should it be a format negotiated per-pattern? Current working answer: a specific schema with escape hatches, specified separately in `schema/`.
