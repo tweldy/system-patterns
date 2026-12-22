@@ -46,7 +46,7 @@ Each entry contains:
 - **Revisit when:** The library has 4-5 patterns and we have a reason to compare consumption formats (e.g., a disagreement about whether the structured index or the prose carries the load).
 - **Retained from reviewer:** *"Use four arms: `no repo`, `prose`, `structured-index+linked artifacts`, `full bundle`. Keep task, model/tool access, environment, and grading rubric consistent. Test positive matches and negative matches. Measure correctness, invariants preserved, unsupported assumptions, defect detection, recovery, tokens/tool calls, latency, and human-review cost. Repeat trials across models and seeds/sessions. Prior feedback should be hidden until an independent judgment is recorded."*
 
-## Multi-tenant partition management (candidate pattern repo)
+## Multi-tenant partition management — `pg-partition-mgmt` (empty repo, content pending)
 
 - **Source:** TJ Weldy, 2026-12-20 observation during system-patterns revision work; design-question answers from 2026-12-21.
 - **Scope (v0.1):** LIST partitioning on a tenant-key column only. Sub-partitioning (nested RANGE × LIST or similar) is out of scope for the first version — captured explicitly in the roadmap below.
@@ -82,7 +82,7 @@ Each entry contains:
   - Bulk tenant onboarding semantics (per-row trigger slow for large N; evaluate statement-level trigger pattern)
   - Soft-delete handling (tenants marked inactive rather than deleted — likely no partition action but worth naming explicitly)
 - **Deferred because:** parallel workstream to the current capture/ingest/consume pattern sequence. Different layer (operational infrastructure, not CDC). Its own pattern repo.
-- **Repo name:** `tenant-partitions` (chosen 2026-12-21; shorter than `tenant-partition-mgmt`, drops the clutter of the "-mgmt" suffix, management is implied).
+- **Repo name:** `pg-partition-mgmt` (chosen 2026-12-21). Created empty on GitHub at `github.com/tweldy/pg-partition-mgmt`; content pending draft. The earlier working name `tenant-partitions` was rejected because it foregrounded "tenant" when the pattern's real shape is metadata-driven partition management (tenancy is one use case, not the pattern's identity).
 - **Revisit when:** current system-patterns revision sequence completes, OR an immediate need (new HR multi-tenant table) prompts it sooner.
 - **Reference code (pre-pattern):** TJ's existing implementation at `~/source/dl-db-sync/flyway/postgres/` — specifically the `trig_customer_after_insert.sql` wrapper trigger and the `add_customer_data_partition.sql` function with its hardcoded `customer_partitioned_tables` array. The function has a typo (`CEATE`) in TJ's working copy — flagged separately. The pattern work extracts the hardcoded array into `managed_partitions`.
 

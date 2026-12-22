@@ -21,11 +21,16 @@ Patterns in one layer declare how they interface with adjacent layers. A capture
 
 | Pattern | Repo | Status |
 |---|---|---|
-| Partition a non-partitioned table with unique PK (PostgreSQL) | `github.com/tweldy/pg-partition-unique-pk` | **early-draft** |
+| Partition a non-partitioned table with unique PK (PostgreSQL) | [`tweldy/pg-partition-unique-pk`](https://github.com/tweldy/pg-partition-unique-pk) | **early-draft, revision pending** (T01-T07 from 2026-11-29 review) |
+| Metadata-driven multi-tenant partition management (PostgreSQL) | [`tweldy/pg-partition-mgmt`](https://github.com/tweldy/pg-partition-mgmt) | **empty — content pending** (design captured in [`FUTURE_VERSIONS.md`](../FUTURE_VERSIONS.md)) |
 
 ### Layer 1 — Capture
 
-*(No patterns published yet. Planned: `pg-cdc-triggers`, `sqlserver-cdc-triggers`, `pg-cdc-wal`, `sqlserver-native-cdc`.)*
+| Pattern | Repo | Status |
+|---|---|---|
+| Trigger-based CDC emitting JSON events (PostgreSQL) | [`tweldy/pg-cdc-triggers`](https://github.com/tweldy/pg-cdc-triggers) | **scaffolding only** (README + LICENSE; pattern content pending) |
+
+*(Also planned: `sqlserver-cdc-triggers`, `pg-cdc-wal`, `sqlserver-native-cdc`.)*
 
 ### Layer 2 — Ingest
 
@@ -37,9 +42,8 @@ Patterns in one layer declare how they interface with adjacent layers. A capture
 
 ### Operational / cross-cutting candidates
 
-*(Captured in `FUTURE_VERSIONS.md` at repo root pending draft.)*
+*(Captured in [`FUTURE_VERSIONS.md`](../FUTURE_VERSIONS.md) at repo root pending draft.)*
 
-- **Tenant partitions** — metadata-driven per-tenant partition management for multi-tenant PostgreSQL. Layer 0 scope.
 - **Default partition as failsafe** — small focused pattern for time-partitioned tables with external partition-create jobs.
 - **Gated retention with downstream verification** — source retention bounded by downstream durability confirmation. Generalizes beyond CDC.
 
