@@ -84,7 +84,7 @@ Each entry contains:
 - **Deferred because:** parallel workstream to the current capture/ingest/consume pattern sequence. Different layer (operational infrastructure, not CDC). Its own pattern repo.
 - **Repo name:** `pg-partition-mgmt` (chosen 2026-12-21). Created empty on GitHub at `github.com/tweldy/pg-partition-mgmt`; content pending draft. The earlier working name `tenant-partitions` was rejected because it foregrounded "tenant" when the pattern's real shape is metadata-driven partition management (tenancy is one use case, not the pattern's identity).
 - **Revisit when:** current system-patterns revision sequence completes, OR an immediate need (new HR multi-tenant table) prompts it sooner.
-- **Reference code (pre-pattern):** TJ's existing implementation at `~/source/dl-db-sync/flyway/postgres/` — specifically the `trig_customer_after_insert.sql` wrapper trigger and the `add_customer_data_partition.sql` function with its hardcoded `customer_partitioned_tables` array. The function has a typo (`CEATE`) in TJ's working copy — flagged separately. The pattern work extracts the hardcoded array into `managed_partitions`.
+- **Reference code (pre-pattern, private repo):** author's existing implementation includes a per-table wrapper trigger on `tenants` INSERT and an `add_customer_data_partition()` function with its hardcoded `customer_partitioned_tables TEXT[]` array. The pattern work extracts the hardcoded array into `managed_partitions`. The original codebase is in a private-work repo and is not reproduced here.
 
 ## Vendor-lock-in-avoidance patterns
 
