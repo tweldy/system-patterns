@@ -26,50 +26,68 @@ See the status taxonomy in [`reviews/README.md`](../README.md).
 
 | ID  | Severity | Status              | Resolution                      | Title |
 |-----|----------|---------------------|---------------------------------|-------|
-| T01 | critical | accepted-intent     | resolved (planned action)       | ID uniqueness invariant unstated |
-| T02 | critical | **deferred**        | **unresolved (scoped out)**     | Concurrent-writes-during-cutover unspecified |
-| T03 | critical | accepted-intent     | resolved (planned action)       | OID-bound dependency handling omitted |
-| T04 | critical | accepted-intent     | resolved (planned action)       | Partition-deletion safety unenforced |
-| T05 | high     | accepted-intent     | resolved (planned action — G4 by retraction) | Specific PG claims need correction |
-| T06 | high     | accepted-intent     | resolved (planned action)       | TZ / schema / DDL hardening |
-| T07 | high     | accepted-intent     | resolved (planned action)       | Missing artifacts + status contradictions |
+| T01 | critical | **accepted**        | **resolved by action (pg-partition-unique-pk@412c2b1)** | ID uniqueness invariant unstated |
+| T02 | critical | **deferred**        | **unresolved (scoped out); mitigation landed @412c2b1** | Concurrent-writes-during-cutover unspecified |
+| T03 | critical | **accepted**        | **resolved by action (@412c2b1)** | OID-bound dependency handling omitted |
+| T04 | critical | **accepted**        | **resolved by action (@412c2b1)** | Partition-deletion safety unenforced |
+| T05 | high     | **accepted**        | **resolved by action (@412c2b1) — G4 retracted** | Specific PG claims need correction |
+| T06 | high     | **accepted**        | **resolved by action (@412c2b1)** | TZ / schema / DDL hardening |
+| T07 | high     | **accepted**        | **resolved by action (@412c2b1)** | Missing artifacts + status contradictions |
 | A01 | —        | accepted-intent     | resolved partially + future-versions | Decision logic as machine-discoverable data |
-| A02 | —        | **accepted-partial** | **resolved (P24 landed; schema integration at pg-split)** | Evidence status separate from fluency |
-| A03 | —        | **accepted-partial** | **resolved (P25 landed; schema integration at pg-split)** | Portability dimensions |
+| A02 | —        | **accepted**        | **resolved (P24 landed + schema integration @412c2b1)** | Evidence status separate from fluency |
+| A03 | —        | **accepted**        | **resolved (P25 landed + portability.md revision @412c2b1)** | Portability dimensions |
 | A04 | —        | **accepted**        | **resolved by structure**       | Trust boundaries |
 | M01 | —        | **accepted-partial** | **resolved (P23 landed) + future-versions** | Tacit-knowledge loss (P23) |
 
+**Revision commit reference:** `@412c2b1` throughout this document refers to `tweldy/pg-partition-unique-pk@412c2b1` — the revision 0.2 commit on the pg-partition-unique-pk pattern repo (split from this repo on 2026-12-21).
+
 ## Per-finding dispositions
 
-### T01 — ID uniqueness invariant unstated (critical, accepted-intent)
+### T01 — ID uniqueness invariant unstated (critical, accepted)
 
 **Ginny's finding:** The composite primary key `(id, created_at)` permits equal `id` values with different `created_at`. The pattern does not distinguish "sequence-issued ID uniqueness under controlled writes" from "DB-enforced global ID uniqueness."
 
-**RESOLVED BY:** The invariant is sequence-issued uniqueness under controlled writes, not DB-enforced global uniqueness. Pattern will state this explicitly and name what breaks it: explicit ID insertion, nonconforming writers, sequence reset/cycle, imported rows. A counterexample test — inserting the same `id` with different `created_at` values and observing acceptance — will be added to demonstrate the distinction.
+**RESOLVED BY ACTION in `tweldy/pg-partition-unique-pk@412c2b1`.** `PATTERN.md` now carries a dedicated "The uniqueness invariant" section that names INV-01 explicitly as *sequence-issued uniqueness under controlled writes*, NOT DB-enforced global uniqueness. Gotcha G6 added with the explicit failure test — insert `(42, '2026-01-15')` and `(42, '2026-02-15')`; both succeed; the PK does not enforce global `id` uniqueness. `pattern.json` carries `required_invariants.INV-01` with `what_breaks_it` enumeration (explicit `id` insertion, nonconforming writers, sequence reset/cycle, pg_restore OWNED BY break, logical-replica sequence behind data). `ddl.sql` Step 0 adds the sequence OWNED BY the `id` column so the invariant is operationally grounded in the DDL itself, not just in prose.
 
-### T02 — Concurrent writes during backfill/cutover unspecified (critical, deferred)
+### T02 — Concurrent writes during backfill/cutover unspecified (critical, deferred; mitigation landed)
 
 **Ginny's finding:** Batch copy plus rename is not a complete migration protocol for actively written tables. The original design is reported to have handled concurrent writes, but the mechanism is absent or unclear in the pattern.
 
-**UNRESOLVED (scoped out):** The finding is real. The author does not reliably recall the exact mechanism. Rather than fabricate a plausible approach or label the pattern as having an open gap, we chose **pattern-scope reduction**: this version of `pg-partition-unique-pk` is scoped to offline-migration-only. The pattern is complete within its reduced scope; the live-migration consideration is a known omission preserved in [`FUTURE_VERSIONS.md`](../../FUTURE_VERSIONS.md) under *"Live-migration mechanism for pg-partition-unique-pk"* with Ginny's original prescription retained verbatim.
+**UNRESOLVED (scoped out) — live-migration mechanism remains deferred.** The finding is real. The author does not reliably recall the exact mechanism. Rather than fabricate a plausible approach, we chose **pattern-scope reduction**: this version of `pg-partition-unique-pk` is scoped to offline-migration-only. The pattern is complete within its reduced scope; the live-migration consideration is preserved in [`FUTURE_VERSIONS.md`](../../FUTURE_VERSIONS.md) under *"Live-migration mechanism for pg-partition-unique-pk"* with Ginny's original prescription retained verbatim.
 
-**Revisit trigger:** Either the original mechanism is recovered from git history / old branches, or a clean-room live-migration variant is independently validated.
+**Mitigation landed in `tweldy/pg-partition-unique-pk@412c2b1`** so adopters are not left silently exposed:
 
-This is the "simplicity for now, worth returning to in a future version" disposition applied explicitly. Keeping the pattern simple enough to evaluate the methodology was the controlling goal.
+- `PATTERN.md` carries an "Open question OQ-01" section stating offline-only scope and the write-freeze precondition explicitly.
+- `pattern.json` carries `open_questions.OQ-01` with `mitigation_today` (write-freeze via application pause OR REVOKE INSERT/UPDATE/DELETE), `revisit_when`, and `surface_area` naming exactly which step will silently drop rows under live writes.
+- `examples/migration.py` verifies the write freeze by attempting an unauthorized `UPDATE ... WHERE false` against the source table and refusing to proceed if that attempt succeeds — defense-in-depth that converts "I think we froze writes" into "the migration role cannot write."
 
-### T03 — OID-bound dependency handling omitted (critical, accepted-intent)
+**Revisit trigger:** Either the original mechanism is recovered from source control, or a clean-room live-migration variant is independently validated under sustained concurrent workload.
+
+This is the "simplicity for now, worth returning to in a future version" disposition applied explicitly.
+
+### T03 — OID-bound dependency handling omitted (critical, accepted)
 
 **Ginny's finding:** Renaming relations does not retarget dependent views, FKs, triggers, rules, permissions, prepared statements, or similar objects. The pattern's rename-only cutover narrative omits this.
 
-**RESOLVED BY:** The original migration did recompile dependencies; the pattern failed to capture that step. The pattern will add an explicit dependency-handling procedure: inventory dependent objects (views, FKs, triggers, rules, permissions, sequences/defaults, publication/subscription references, application prepared statements), recompile or retarget against the new relation identity, verify read/write behavior on dependent-object fixtures.
+**RESOLVED BY ACTION in `tweldy/pg-partition-unique-pk@412c2b1`.** `PATTERN.md` Approach step 3 added, separating the dependent-object kinds that follow the name (FKs, index names) from those that are OID-bound at creation and will NOT retarget after rename:
 
-### T04 — Partition-deletion safety unenforced (critical, accepted-intent)
+- **Bound to the old OID** (will NOT target the new table after rename): views (`pg_rewrite` entries reference the view's definition tree, OID-bound), materialized views, rules, publications (table membership is OID-referenced), triggers defined on the old relation.
+- **Client-side caches** not retargeted by the database: prepared statements, application-side query plan caches, ORM metadata.
+
+`examples/verification.sql` section 3 queries `pg_depend` / `pg_rewrite` / `pg_trigger` / `pg_constraint` / `pg_publication_tables` to produce the full inventory. The section is intended to be run both BEFORE cutover (to produce the DDL plan for recreating each dependent) and AFTER cutover (to confirm retargeting). Gotcha G7 documents the failure mode with the specific example that bites hardest in practice: a dashboard view that silently keeps reading from the renamed-aside old relation and misses new data.
+
+### T04 — Partition-deletion safety unenforced (critical, accepted)
 
 **Ginny's finding:** `drop_old_partition_if_safe()` checks dates but cannot establish that extract/archive succeeded. Its name implies an invariant the code does not establish. `WHEN others` may mask real DDL failures as parse failures.
 
-**RESOLVED BY:** Function will be renamed to reflect its actual behavior, will require validated retention-release authorization before dropping, will fail closed on unexpected errors (raise, not swallow), and will prefer metadata-based partition-bound checks via `pg_catalog` over parsing partition names. Backup/restore and retention policy will be specified alongside the function. If catalog-based bound reading adds more complexity than the pattern's scope warrants, a documented caveat approach may be substituted, with the catalog-based approach moved to `FUTURE_VERSIONS.md`.
+**RESOLVED BY ACTION in `tweldy/pg-partition-unique-pk@412c2b1`.**
 
-### T05 — Specific PG claims need correction or reproduction (high, accepted-intent)
+- **Function renamed** `drop_old_partition_if_safe` → `drop_partition_older_than_retention`. The old name implied a safety invariant the function does not actually establish; the new name describes what it actually does (drops partitions whose name-encoded date is older than a cutoff).
+- **`EXCEPTION WHEN others` catch-all removed.** Only `invalid_datetime_format` and `datetime_field_overflow` are caught (the specific name-suffix parse failure), logged as `WARNING` with `CONTINUE`. All other errors propagate.
+- **Retention-release authorization doctrine** added to `PATTERN.md` as its own section: the orchestrator — Airflow, workflow engine, cron-with-pre-check, any system EXTERNAL to the database — is responsible for proving downstream preservation before calling the drop function. Direct scheduling of the drop function via `pg_cron` is explicitly called out as unsafe, because `pg_cron` has no mechanism to verify downstream preservation.
+- **Catalog-based partition-bound reading deferred.** Reading `pg_get_expr(c.relpartbound, c.oid)` and parsing UTC bounds directly was considered and moved to `FUTURE_VERSIONS.md`. The v0.1 implementation retains name-parse with an explicit caveat about when that approach is unsafe (irregular partition names, hand-created partitions, imports).
+
+### T05 — Specific PG claims need correction or reproduction (high, accepted)
 
 **Ginny's finding:** Four sub-items in `gotchas.md` and `PATTERN.md`:
 
@@ -78,26 +96,39 @@ This is the "simplicity for now, worth returning to in a future version" disposi
 - `INSERT ... SELECT` lock behavior overstated
 - `<=10 GB` and `>1 GB/day` presented as applicability invariants rather than heuristics
 
-**RESOLVED BY:** 
+**RESOLVED BY ACTION in `tweldy/pg-partition-unique-pk@412c2b1`.**
 
-- G3: rewritten to describe `ACCESS EXCLUSIVE` acquisition and lock-contention realistically
-- G4: **retracted** rather than reproduced. The claim is unsupported, we lack a reproduction, and retraction is both faster and more honest than keeping an unverified gotcha. The retraction will be noted in-pattern (removed with a one-line note that an earlier version made the claim; link back to this disposition).
-- `INSERT ... SELECT`: corrected to describe actual per-command lock behavior
-- Size thresholds: relabeled as defaults/heuristics, with the measurement that would justify a different threshold left explicit
+- **G3 rewritten:** `DROP TABLE` requests `ACCESS EXCLUSIVE` and WAITS behind conflicting locks; it does NOT kill readers. Real risks named: lock-contention cascade (new readers queue behind the pending drop), `lock_timeout` as the clean failure mode, cached-plan `relation does not exist` errors after drop succeeds, Aurora-specific DDL replication semantics worth testing separately. Workarounds added: set `lock_timeout` on the drop session, prefer `ALTER TABLE ... DETACH PARTITION ... CONCURRENTLY` (PG 14+), schedule drops for low-traffic windows, use the retention-release authorization doctrine.
+- **G4 RETRACTED** with an in-place retraction note. Keeping an unverified gotcha is worse than retracting it. The retraction block explains that query grouping in `pg_stat_statements` is determined by the normalized query text and queryId hash (which depend on the AST), not on which partitions get pruned; separate entries DO appear when queries reference specific partitions by name, which is a different mechanism from what the original gotcha described.
+- **`INSERT ... SELECT` claim corrected** in `PATTERN.md` Approach step 4: actual lock behavior is `ROW EXCLUSIVE` on destination and `ACCESS SHARE` on source — NOT `ACCESS EXCLUSIVE`. The real reason to batch is to bound per-statement duration, not to avoid an exclusive lock that doesn't actually get taken.
+- **Size thresholds relabeled** as "opinions from one environment, not measured thresholds" / "heuristic only; depends entirely on access-pattern and compliance requirements" throughout `PATTERN.md`, `pattern.json` (`default_heuristic` field name), and each decision block.
 
-Each surviving claim will be either reproduced locally or sourced to specific PG documentation sections.
-
-### T06 — Time-zone, schema-qualification, and DDL hardening (high, accepted-intent)
+### T06 — Time-zone, schema-qualification, and DDL hardening (high, accepted)
 
 **Ginny's finding:** UTC assumption is implicit (example partitions use UTC timestamps; maintenance casts `CURRENT_DATE` in session tz). Identifier handling does not escape; `LIKE` treats `_` as wildcard; partition bounds are parsed from names. Initial partition coverage is unspecified beyond the few example dates.
 
-**RESOLVED BY:** Make UTC assumption explicit or compute unambiguous UTC boundaries. Use schema-safe identifier handling (`format('%I', ...)` and equivalents). Read partition bounds from `pg_catalog` rather than parsing names. Define bootstrap partition coverage, handling for missing partitions, handling for future partitions, require idempotent partition creation. Tests will run under non-UTC session tz, DST transitions, and historical data beyond the example ranges.
+**RESOLVED BY ACTION in `tweldy/pg-partition-unique-pk@412c2b1`.**
 
-### T07 — Missing artifacts + status contradictions (high, accepted-intent)
+- **UTC anchoring:** `partition-maintenance.sql` replaces every `CURRENT_DATE` reference with `(CURRENT_TIMESTAMP AT TIME ZONE 'UTC')::DATE`. Partition range bounds composed as explicit UTC-anchored `TIMESTAMPTZ` strings (`'2026-11-15 00:00:00+00'`). `ddl.sql` adds an inline comment that omitting the `+00` makes bounds session-tz-dependent. Gotcha G8 documents the exact failure scenario (Sunday-evening Pacific-timezone run creating a Pacific-midnight partition instead of a UTC-midnight one).
+- **Schema qualification:** Function signatures split the `table_name` parameter into `table_schema` + `table_name`, composed as `format('%I.%I', ...)` to prevent the schema-dot-table-as-single-identifier bug. Gotcha G9 added with the exact failure (partition attached under the wrong parent, or parent-not-found error).
+- **Bootstrap coverage:** `ddl.sql` adds an explicit note that partitions must cover the actual backfill date range before migration begins, not just a few example dates.
+- **Catalog-based bound reading:** deferred per T04 — name-parse retained for v0.1 with a prominent caveat about when it is unsafe; catalog-based approach moved to `FUTURE_VERSIONS.md`.
+
+Tests (reproduction on non-UTC session timezone, DST transitions, schema-qualified names) are documented in `portability.md` as reproduction steps, but have not themselves been executed against this revision — that is the gate to promote evidence_status from `author_reported` to `reproduced_locally`.
+
+### T07 — Missing artifacts + status contradictions (high, accepted)
 
 **Ginny's finding:** `PATTERN.md` references `examples/migration.py` and `examples/verification.sql`, both absent. `pattern.json` uses `date_validated` though cross-stack proof is unfinished. `portability.md` calls RDS PostgreSQL "self-hosted."
 
-**RESOLVED BY:** Will restore or author the referenced scripts (`migration.py`, `verification.sql`). Add a CI reference-integrity check that rejects broken local links, missing mandatory files, schema-invalid JSON, and contradictory declared status. Reported validation will be separated from independently reproducible evidence, per Ginny's A02 taxonomy. The RDS mislabel will be corrected.
+**RESOLVED BY ACTION in `tweldy/pg-partition-unique-pk@412c2b1`.**
+
+- **`examples/migration.py` created** (337 lines): offline migration script with write-freeze precondition verification, destination-partition-coverage check, batched copy ordered by `(created_at, id)` with per-batch commit, `ON CONFLICT DO NOTHING` for idempotent restart, resumable per-batch checkpoint written to disk, explicit disclaim of live-write migration / cutover rename / dependent recreation as caller responsibilities. Each input flag is documented; `--dry-run` supported.
+- **`examples/verification.sql` created** (205 lines): seven numbered sections matching `PATTERN.md`'s verification checklist — row-count equivalence, representative sample equivalence, dependent-object inventory (T03), partition inventory, create-job dry run, drop-job dry run against a scratch partition, INV-01 negative test.
+- **`portability.md` RDS mislabel corrected:** the "self-hosted PostgreSQL 16.14 running on AWS RDS" contradiction is explicitly fixed with a prose note about the earlier mislabel. Portability claims restructured against the three A03 dimensions (`deployment_portability` / `technology_portability` / `architectural_portability`); each dimension's evidence status named explicitly. Deployment-portability claim scoped to one stack — the AWS RDS stack it was drafted against — with the note that this is not yet a deployment-portability demonstration until independent reproduction lands.
+- **`pattern.json` evidence-status integration:** `date_validated` renamed to `date_drafted`; new `evidence_status` field at `"author_reported"`; `evidence_notes` explain what reproduction would be required to promote to `reproduced_locally`.
+- **`README.md` Status section:** each of T01-T07 marked addressed with a one-line summary of how, plus a continuing not-production-ready caveat until the published files are re-executed end-to-end from a clean clone.
+
+CI reference-integrity check (reject broken local links, schema-invalid JSON, contradictory declared status) not yet built — captured as a deferred methodology task.
 
 **Relates to:** A02 (evidence status taxonomy is what separates reported from reproduced).
 
@@ -113,7 +144,7 @@ Each surviving claim will be either reproduced locally or sourced to specific PG
 
 **Ginny's observation:** Suggested claim statuses: `author_reported`, `source_documented`, `reproduced_locally`, `independently_reproduced`, `hypothesis`, `retracted`.
 
-**RESOLVED BY:** Adopt Ginny's 6-level taxonomy **verbatim**. Reasoning (TJ's): downbucketing (collapsing categories later) is lossless; upbucketing (splitting categories later) is lossy because the original distinction is gone. Starting with Ginny's more granular set preserves future optionality to collapse. Prose in `PATTERN.md` and `gotchas.md` will be constrained by whatever status the corresponding structured claim carries — an `author_reported` claim will not be written as if `independently_reproduced`. Test records will store the full environment, inputs, expected and observed outputs, and scope.
+**RESOLVED BY ACTION.** P24 landed in `PRINCIPLES.md` (commit `eec80ca`) adopting Ginny's 6-level taxonomy verbatim per the downbucket-not-upbucket reasoning. Schema integration landed in `tweldy/pg-partition-unique-pk@412c2b1`: `pattern.json` carries `evidence_status` at `"author_reported"` with `evidence_notes` explaining what promotion to `reproduced_locally` would require. Prose in `PATTERN.md` and `gotchas.md` is constrained by the status — the "Evidence status" line at the top of `PATTERN.md` names `author_reported` directly; G6 states its invariant demonstration is not a production execution.
 
 **Relates to:** T07.
 
@@ -121,7 +152,7 @@ Each surviving claim will be either reproduced locally or sourced to specific PG
 
 **Ginny's observation:** Distinguish `deployment_portability`, `technology_portability`, `architectural_portability`.
 
-**RESOLVED BY:** Adopt all three dimensions. Field naming is namespaced for brevity: `portability.deployment`, `portability.technology`, `portability.architectural` (not `deployment_portability` / etc. — the prefix is redundant with the namespace). Each pattern's `portability.md` will name which dimension is being claimed and what evidence supports it. Two-stacks evidence will be scoped to the dimension actually exercised. `PAPER.md`'s portability-economics argument will be revised to use these distinctions in combination with TJ's parallel observation on isolated versus ecosystem-embedded vendor coupling.
+**RESOLVED BY ACTION.** P25 landed in `PRINCIPLES.md` (commit `f614a3f`) adopting all three dimensions with namespace-style naming. Schema integration + `portability.md` revision landed in `tweldy/pg-partition-unique-pk@412c2b1`: `portability.md` now structures claims against the three dimensions explicitly; the AWS RDS stack is named as a single-dimension drafting environment, with `technology_portability` explicitly not claimed and `architectural_portability` named as "not meaningfully discussable at this pattern's layer." `PAPER.md`'s portability-economics argument was revised in commit `1de9305` to use these distinctions alongside TJ's ecosystem-embedded vendor-coupling observation.
 
 ### A04 — Trust boundaries (architectural, accepted)
 
